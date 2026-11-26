@@ -5,84 +5,87 @@
 
 A Bitwarden plugin (via "Addy.io" integration) for MXRoute.
 
-This repository is a personal fork of the upstream project and focuses on Docker images for `linux/arm64/v8` (arch64/v8).
+This repository is a personal focused on a cut down bitwarden-based email alias serveo
 
-This service mimics the Addy.io API to allow Bitwarden to generate email aliases directly on your MXRoute domains. By default it builds aliases from a target website domain, and still supports template-based aliases with `coolname`.
+It allows Bitwarden to generate email aliases directly on your MXRoute domains.
 
 ## ⚠️ Disclaimer
 
-Although there's authentication to the app, diligence is needed when exposing this utility to the public.
+Don't expose this to the internet. No one has audited it for security.
 
-I'm not responsible for any compromised data.
+I'm not responsible for any use.
 
 ## Installation
 
 ### Environment Variables
-1. Configure the environment variables in a `.env` file or use them directly inside your `docker-compose.yml`:
+1. Configure the environment variables in a `.env` file or inside `docker-compose.yml`:
    ```bash
    SERVER_API_TOKEN=your_secure_token_here
-
    MXROUTE_SERVER=<your_server>.mxrouting.net
    MXROUTE_USERNAME=<control_pane_username>
    MXROUTE_API_KEY=<control_pane_api_key>
 
    DEBUG=false # Optional for debugging the server
-
    SERVER_ADDRESS=http://bitwarden-mxroute-server:6123 # Optional for web app
    ```
 
-### Docker (recommended)
+### Installation: Docker 
 
-1. Grab the example docker-compose file from [here](./docker-compose.yml).
-2. Start the service:
-   ```bash
-   docker-compose up -d
-   ```
+1. Cloneng
+   ◦ `git clone --recurse-submodules` when you first clone
+2. Configuring
+   ◦ `git config --global submodule.recurse true`
+3. Updating
+    - `git -C build pull && git commit -am "bump build". 
 
 The application will be running on `http://localhost:6123` by default.
 
-### Manual
-
-1. Clone the repo
-2. Navigate to the `server` directory:
-   ```bash
-   cd server
-   ```
-3. Install python dependencies, e.g.:
-   ```bash
-   uv venv
-   uv pip install -r requirements.txt
-   source .venv/bin/activate
-   ```
-4. Run the server
-   ```bash
-   flask run --app app.py --host=0.0.0.0 --port=6123
-
-   # Or, when debugging
-   flask run --app app.py --host=0.0.0.0 --port=6123 --debug 
-   ```
-
 ## How to use
 
-Configure Bitwarden's "Generator" Tab:
+This plugin makes **Bitwarden**'s app or plugin the interface for generating Mxroute account email aliases.
 
-1. Type: Forwarded email alias
-2. Service: Addy.io
+After some initial configuration all you have to do anytime you want to make a new alias change the value of one value to the domain of the person asking you for an email address and a new email alias will be generated.
+
+E.g.
+   - Walmart wants my email address.
+   - I open bitwarden and tap g **enerate"* beside **username**.
+   - The field already contains `target=microsoft.com,destination=me@my-domain.com,domain=my-domain.com` from the last time I used the app
+   - I change,
+     `target=microsoft.com,destination=me@my-domain.com,domain=my-domain.com` -> to ->
+      `target=walmart.com,destination=me@my-domain.com,domain=my-domain.com`
+   - i tap generate
+   - The plugin creates `com-walmart-26116@walmart.ca` and prefills bitwarden's user field
+   - I click save
+   - Profit.
+
+### Configuration
+
+Interact with the plugin through Bitwarden's **Generator** feature.
+
+Configure Bitwarden's "Generator" feature in this way to enable MXRoute email generation:
+
+1. Type: *Forwarded email alias*
+2. Service: *Addy.io*
 3. Email domain:
-    1. Since we are "hacking" the Addy.io API spec for this plugin to work, all the customization is done through this field. The Web UI has an options configurator for ease of use, although optional.
-    2. Refer to the **Available Options** section below.
-4. **API Key:** Use the value of `SERVER_API_TOKEN`.
-5. **Self-host server URL:** `http://<server_address>:6123/add`
-6. Click the **"Generate email"** icon.
+   A semi-colon deimited set of key-value pairs. This is the main interaction. **See below**
+   ![Note]
+   > All settings are configured through this field. There is no webui.
+4. API Key: The value of **`SERVER_API_TOKEN`**.
+5. Self-host server URL: `http://<server_address>:6123/`
+7. Click the **"Generate email"** icon.
 
-### Available Options
+### Detailed Configuration
 
-Configure these in the "Email domain" field using `key=value` format, separated by commas.
+Add a string with these keys and your values to every Bitwarden client you want to generate aliases on. The **Email domain** field holds comma seperated `key=value` variables. E.g.
+
+[!](**Example Input:**)
+> `target=example.com,destination=hello@test.comxdomain=my-personal-domain.com`
+
 
 | Option | Type | Required | Default | Description |
 |--------|------|----------|---------|-------------|
-| `domain` | String | yes | None | The domain to create the alias on. |
-| `destination` | String | yes | None | The destination email address. |
+| `domain` | String | yes | None | Your domain. |
+| `destination` | String | yes | None | The other person's domait. |
 | `target` | String | yes | None | Website domain used for default alias generation (for example, `example.com`). |
 | `template` | String | no | None | Optional template override. Allowed: `<slug>`, `<hex>`. |
 | `prefix` | String | no | None | Prefix added to the alias. |
@@ -100,9 +103,6 @@ Configure these in the "Email domain" field using `key=value` format, separated 
 - `MM`: Zero-padded month.
 - `Y`: Last digit of year.
 - `w`: Week in month using day buckets (`1..5`).
-
-**Example Input:**
-`domain=test.com,destination=hello@test.com,target=example.com`
 
 **Result:** `com-example-0261@test.com` (example for February 2026, week 1)
 
